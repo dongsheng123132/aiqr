@@ -9,10 +9,22 @@
 // Run: node scripts/build-site.mjs   →  site/
 
 import fs from 'node:fs/promises'
+import path from 'node:path'
+import { marked } from 'marked'
 import { VOC, REL, ATTR_ACTION_ID } from '../src/linkset.mjs'
 
 const OUT = 'site'
-const SPEC = 'https://github.com/aiqr/aiqr' // repo placeholder; update when published
+const SPEC = '/spec/'
+
+// The normative documents and the evidence behind them ship WITH the vocabulary. A term URI
+// that resolves to a definition saying "see the specification", where the specification is
+// only on the author's laptop, is a dead end wearing a suit.
+const DOCS = [
+  { src: 'spec/aiqr-v0.2.md', out: 'spec/aiqr-v0.2', title: 'AIQR 规范 v0.2', group: 'spec', blurb: '字幕块与 Agent 词汇表。§0 记录了 v0.2 砍掉了什么、为什么。' },
+  { src: 'spec/aiqr-id-v1.1.md', out: 'spec/aiqr-id-v1.1', title: 'AIQR 识别字符串规范 v1.1', group: 'spec', blurb: '字符集、格式、GF(17) 校验、解析要求。已稳定。' },
+  { src: 'docs/ocr-measurement.md', out: 'docs/ocr-measurement', title: 'OCR 实测', group: 'docs', blurb: '2,900+ 次识别。找到一个真实缺陷，推翻两条推理。' },
+  { src: 'docs/decisive-test.md', out: 'docs/decisive-test', title: '决定性测试', group: 'docs', blurb: '核心假设：视觉模型解不出二维码，但读得懂字幕。' },
+]
 
 const TERMS = [
   {
@@ -120,6 +132,17 @@ No registration, no authority, no dependency on this domain.
 <br><a href="/">Home</a> · <a href="/voc/">Vocabulary</a> · <a href="/llms.txt">llms.txt</a>
 </footer></main></body></html>`
 
+/** Per-term JSON-LD. Dereferencing a term URI should describe THAT term, not the whole graph. */
+const termJsonld = (t) => ({
+  '@context': { rdfs: 'http://www.w3.org/2000/01/rdf-schema#', rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', dcterms: 'http://purl.org/dc/terms/' },
+  '@id': `${VOC}${t.id}`,
+  '@type': 'rdf:Property',
+  'rdfs:isDefinedBy': { '@id': VOC },
+  'rdfs:label': [{ '@value': t.label, '@language': 'en' }, { '@value': t.zh, '@language': 'zh' }],
+  'rdfs:comment': [{ '@value': t.summary, '@language': 'en' }, { '@value': t.zhSummary, '@language': 'zh' }],
+  'dcterms:license': 'https://creativecommons.org/publicdomain/zero/1.0/',
+})
+
 const termPage = (t) => page(`aiqr:${t.id} — AIQR vocabulary`, `
 <nav><a href="/">AIQR</a> / <a href="/voc/">voc</a> / ${esc(t.id)}</nav>
 <h1>aiqr:${esc(t.id)}</h1>
@@ -139,7 +162,8 @@ ${t.attrs.length
 <div class="warn"><strong>Note.</strong> ${esc(t.note)}</div>
 <h2>Example</h2>
 <pre><code>${esc(JSON.stringify(exampleFor(t), null, 2))}</code></pre>
-<p>See the <a href="${SPEC}">specification</a> for normative requirements.</p>`)
+<p>See the <a href="${SPEC}">specification</a> for normative requirements.
+Machine-readable: <a href="/voc/${t.id}.jsonld">${t.id}.jsonld</a>.</p>`)
 
 function exampleFor (t) {
   const anchor = 'https://id.gs1.org/01/06901010101010'
@@ -164,6 +188,7 @@ function exampleFor (t) {
 // JSON-LD so the vocabulary is machine-readable, the way schema.org and GS1's voc are.
 const jsonld = {
   '@context': { rdfs: 'http://www.w3.org/2000/01/rdf-schema#', rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', dcterms: 'http://purl.org/dc/terms/' },
+  '@id': VOC,
   '@graph': ALL.map((t) => ({
     '@id': `${VOC}${t.id}`,
     '@type': t.id === 'actionId' ? 'rdf:Property' : 'rdf:Property',
@@ -233,7 +258,12 @@ per-origin user authorisation. This is normative, not advisory.</div>
 The core assumption — that a vision model reads the caption but cannot decode the QR — has been
 measured, not assumed. So has the identifier's resistance to OCR error. Both measurements, including
 what they fail to prove, are in the repository.</p>
-<p><a href="${SPEC}">Specification and reference implementation</a> · CC0.</p>`)
+<h2>Documents</h2>
+<table><tr><th>Document</th><th></th></tr>
+${DOCS.map((d) => `<tr><td><a href="/${d.out}">${esc(d.title)}</a></td><td>${esc(d.blurb)}</td></tr>`).join('')}
+</table>
+<p>All CC0. Every quantitative claim in the specifications is produced by a script in the
+reference implementation, including the claims about what the measurements fail to prove.</p>`)
 
 const vocIndex = page('AIQR vocabulary', `
 <nav><a href="/">AIQR</a> / voc</nav>
@@ -284,6 +314,7 @@ to an MCP server found this way without explicit user authorisation for that ori
 - [Home](https://aiqr.cc/): overview and what AIQR deliberately does not do
 - [Vocabulary index](https://aiqr.cc/voc/): all terms
 - [JSON-LD](https://aiqr.cc/voc/aiqr.jsonld): machine-readable vocabulary
+${DOCS.map((d) => `- [${d.title}](https://aiqr.cc/${d.out}): ${d.blurb}`).join(String.fromCharCode(10))}
 `
 
 await fs.rm(OUT, { recursive: true, force: true })
@@ -292,6 +323,36 @@ await fs.writeFile(`${OUT}/index.html`, index)
 await fs.writeFile(`${OUT}/voc/index.html`, vocIndex)
 await fs.writeFile(`${OUT}/voc/aiqr.jsonld`, JSON.stringify(jsonld, null, 2))
 await fs.writeFile(`${OUT}/llms.txt`, llms)
-for (const t of ALL) await fs.writeFile(`${OUT}/voc/${t.id}.html`, termPage(t))
+for (const t of ALL) {
+  await fs.writeFile(`${OUT}/voc/${t.id}.html`, termPage(t))
+  await fs.writeFile(`${OUT}/voc/${t.id}.jsonld`, JSON.stringify(termJsonld(t), null, 2))
+}
 
-console.log(JSON.stringify({ ok: true, out: OUT, terms: ALL.map((t) => `${VOC}${t.id}`) }, null, 2))
+// --- specifications and measurement records -------------------------------
+marked.setOptions({ gfm: true })
+for (const d of DOCS) {
+  const md = await fs.readFile(d.src, 'utf8')
+  let html = marked.parse(md)
+  // Rewrite intra-repo links onto the published paths; drop the rest to source.
+  html = html
+    .replace(/href="(?:\.\.\/)?(spec|docs)\/([a-z0-9.-]+)\.md"/gi, (m, g, f) => `href="/${g}/${f}"`)
+    .replace(/href="([a-z0-9.-]+)\.md"/gi, (m, f) => `href="/spec/${f}"`)
+    .replace(/href="(?:\.\.\/)?(src|scripts|examples|bin)\/([^"]+)"/gi, (m, g, f) => `href="/repo/${g}/${f}"`)
+  await fs.mkdir(path.dirname(`${OUT}/${d.out}`), { recursive: true })
+  await fs.writeFile(`${OUT}/${d.out}.html`, page(d.title, `
+<nav><a href="/">AIQR</a> / ${esc(d.group)} / ${esc(path.basename(d.out))}</nav>
+${html}`))
+}
+await fs.mkdir(`${OUT}/spec`, { recursive: true })
+await fs.copyFile('spec/test-vectors.json', `${OUT}/spec/test-vectors.json`)
+await fs.writeFile(`${OUT}/spec/index.html`, page('AIQR specifications', `
+<nav><a href="/">AIQR</a> / spec</nav>
+<h1>Specifications</h1>
+<p class="sub">Normative documents and the measurements behind them. CC0.</p>
+<table><tr><th>Document</th><th></th></tr>
+${DOCS.map((d) => `<tr><td><a href="/${d.out}">${esc(d.title)}</a></td><td>${esc(d.blurb)}</td></tr>`).join('')}
+<tr><td><a href="/spec/test-vectors.json"><code>test-vectors.json</code></a></td><td>识别字符串的机读测试向量。符合规范的解析器必须全部通过。</td></tr>
+</table>`))
+
+const files = (await fs.readdir(OUT, { recursive: true })).filter((f) => /\./.test(f))
+console.log(JSON.stringify({ ok: true, out: OUT, files: files.length, terms: ALL.map((t) => `${VOC}${t.id}`), docs: DOCS.map((d) => `/${d.out}`) }, null, 2))

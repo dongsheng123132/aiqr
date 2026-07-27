@@ -8,7 +8,10 @@ import sharp from 'sharp'
 import * as font from './font5x7.mjs'
 
 const SANS = 'Microsoft YaHei,PingFang SC,Noto Sans CJK SC,Segoe UI,Helvetica,Arial,sans-serif'
-const MONO = 'Consolas,Menlo,DejaVu Sans Mono,monospace'
+// Spec §3.4 says the caption SHOULD be set in OCR-B (ISO 1073-2) — a face designed for
+// machine reading in 1968 and already used for the digits under a UPC barcode. It is not
+// installed on most systems, so it leads a stack that degrades to ordinary monospace.
+const MONO = 'OCR B,OCRB,OCR-B,Consolas,Menlo,DejaVu Sans Mono,monospace'
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 

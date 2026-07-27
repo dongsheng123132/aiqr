@@ -16,8 +16,17 @@
   },
   "devDependencies": {
     "jsqr": "^1.4.0",
+    "marked": "^18.0.7",
     "tesseract.js": "^6.0.0"
   },
   "license": "CC0-1.0",
-  "keywords": ["aiqr", "qr", "ai", "agent", "mcp", "open-standard", "爱码"]
+  "keywords": [
+    "aiqr",
+    "qr",
+    "ai",
+    "agent",
+    "mcp",
+    "open-standard",
+    "爱码"
+  ]
 }
