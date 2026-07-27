@@ -1,0 +1,23 @@
+{
+  "name": "aiqr",
+  "version": "0.1.0",
+  "description": "AIQR (爱码) — Agent Ready QR. An open standard for making QR codes readable by AI agents, not just phone cameras.",
+  "type": "module",
+  "bin": {
+    "aiqr": "./bin/aiqr.mjs"
+  },
+  "scripts": {
+    "test": "node scripts/test-id.mjs && node scripts/selfcheck.mjs",
+    "test:ocr": "node scripts/ocr-confusion.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "sharp": "^0.34.0"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "tesseract.js": "^6.0.0"
+  },
+  "license": "CC0-1.0",
+  "keywords": ["aiqr", "qr", "ai", "agent", "mcp", "open-standard", "爱码"]
+}

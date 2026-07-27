@@ -1,0 +1,57 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://id.gs1.org/01/06901010101010",
+      "description": "美的智能空调 KFR-35GW/N8XHC3。1.5匹变频冷暖壁挂机，支持红外遥控、美的美居 App 与语音控制。常见故障可由面板错误码自助定位。",
+
+      "https://gs1.org/voc/defaultLink": [
+        { "href": "https://example.midea.com/p/kfr-35gw" }
+      ],
+      "https://gs1.org/voc/pip": [
+        { "href": "https://example.midea.com/p/kfr-35gw", "title": "产品页", "type": "text/html", "hreflang": ["zh-CN"] }
+      ],
+      "https://gs1.org/voc/instructions": [
+        { "href": "https://example-cdn.midea.com/kfr35gw/manual-zh.pdf", "title": "用户使用说明书", "type": "application/pdf", "hreflang": ["zh-CN"] }
+      ],
+
+      "https://aiqr.cc/voc/knowledge": [
+        { "href": "https://example-cdn.midea.com/kfr35gw/error-codes.md", "title": "错误码对照表", "type": "text/markdown" },
+        { "href": "https://example-cdn.midea.com/kfr35gw/maintenance.md", "title": "滤网清洗与保养", "type": "text/markdown" }
+      ],
+
+      "https://aiqr.cc/voc/mcp": [
+        {
+          "href": "https://example-mcp.midea.com/ac/mcp",
+          "title": "美的空调控制",
+          "type": "application/json"
+        }
+      ],
+
+      "https://aiqr.cc/voc/action": [
+        {
+          "href": "https://example-api.midea.com/ac/diagnose",
+          "title": "故障诊断",
+          "https://aiqr.cc/voc/actionId": ["diagnose"]
+        },
+        {
+          "href": "https://example-api.midea.com/ac/set-mode",
+          "title": "设置运行模式",
+          "https://aiqr.cc/voc/actionId": ["set-mode"]
+        },
+        {
+          "href": "https://example.midea.com/parts/filter/kfr-35gw",
+          "title": "购买滤网",
+          "https://aiqr.cc/voc/actionId": ["order-filter"]
+        }
+      ],
+
+      "https://aiqr.cc/voc/safety": [
+        {
+          "href": "https://example-cdn.midea.com/kfr35gw/agent-safety.md",
+          "title": "Agent 操作约束",
+          "type": "text/markdown"
+        }
+      ]
+    }
+  ]
+}

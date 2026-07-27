@@ -1,0 +1,34 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://assets.example-corp.com/printers/m404dn-3f-east",
+      "description": "HP LaserJet Pro M404dn, 3rd floor east. Monochrome laser, duplex, Ethernet. Scan for jam clearing, toner ordering and driver setup.",
+
+      "https://gs1.org/voc/instructions": [
+        { "href": "https://example-cdn.hp.com/m404/user-guide.pdf", "title": "User Guide", "type": "application/pdf", "hreflang": ["en"] },
+        { "href": "https://example-cdn.hp.com/m404/jams.md", "title": "Clearing paper jams", "type": "text/markdown" }
+      ],
+
+      "https://aiqr.cc/voc/action": [
+        {
+          "href": "https://it.example-corp.com/printers/m404dn-3f-east/test-page",
+          "title": "Print test page",
+          "https://aiqr.cc/voc/actionId": ["print-test"]
+        },
+        {
+          "href": "https://it.example-corp.com/printers/m404dn-3f-east/toner-request",
+          "title": "Request toner replacement",
+          "https://aiqr.cc/voc/actionId": ["order-toner"]
+        }
+      ],
+
+      "https://aiqr.cc/voc/safety": [
+        {
+          "href": "https://it.example-corp.com/printers/agent-policy.md",
+          "title": "Agent policy: fuser reaches 200C; print-test sends a real job",
+          "type": "text/markdown"
+        }
+      ]
+    }
+  ]
+}
