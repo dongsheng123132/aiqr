@@ -1,0 +1,67 @@
+
+# --- aiqr.cc : AIQR vocabulary namespace ---------------------------------
+# The terms ARE URIs. A linkset saying "https://aiqr.cc/voc/mcp" promises that
+# dereferencing it explains the term, so /voc/* answers both audiences: JSON-LD
+# scoped to that one term when a machine asks, an HTML definition otherwise.
+# /demo/* behaves the same way, because a demo anchor has to act exactly like a
+# real one — the URL printed on the label is the URL an agent negotiates against.
+aiqr.cc, www.aiqr.cc {
+	root * /var/www/aiqr
+	encode gzip zstd
+
+	@vocjsonld {
+		path_regexp jterm ^/voc/([A-Za-z]+)$
+		header Accept *application/ld+json*
+	}
+	handle @vocjsonld {
+		rewrite * /voc/{re.jterm.1}.jsonld
+		header Content-Type "application/ld+json"
+		file_server
+	}
+
+	@vocindexjsonld {
+		path /voc/ /voc
+		header Accept *application/ld+json*
+	}
+	handle @vocindexjsonld {
+		rewrite * /voc/aiqr.jsonld
+		header Content-Type "application/ld+json"
+		file_server
+	}
+
+	@demolinkset {
+		path_regexp dslug ^/demo/([a-z0-9-]+)$
+		header Accept *linkset+json*
+	}
+	handle @demolinkset {
+		rewrite * /demo/{re.dslug.1}.linkset.json
+		header Content-Type "application/linkset+json"
+		file_server
+	}
+
+	@demoterm path_regexp dterm ^/demo/([a-z0-9-]+)$
+	handle @demoterm {
+		rewrite * /demo/{re.dterm.1}.html
+		file_server
+	}
+
+	@vocterm path_regexp term ^/voc/([A-Za-z]+)$
+	handle @vocterm {
+		rewrite * /voc/{re.term.1}.html
+		file_server
+	}
+
+	handle {
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+
+	header {
+		Access-Control-Allow-Origin *
+		X-Content-Type-Options nosniff
+	}
+	header /llms.txt Content-Type "text/plain; charset=utf-8"
+	header /voc/*.jsonld Content-Type "application/ld+json"
+	header /demo/*.linkset.json Content-Type "application/linkset+json"
+	header /demo/*/safety.md Content-Type "text/markdown; charset=utf-8"
+}
