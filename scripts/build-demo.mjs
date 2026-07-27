@@ -218,7 +218,7 @@ const log = document.getElementById('log'), f = document.getElementById('f'),
 const add = (cls, txt) => { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; log.appendChild(d); d.scrollIntoView({block:'end'}); return d; };
 // Models emit Markdown however firmly you ask them not to. The page renders text, so strip
 // the syntax rather than fight the prompt.
-const plain = (t) => t.replace(/\*\*/g, '').replace(/`/g, '').replace(/^#{1,6}\s*/gm, '').replace(/^\s*[-*]\s+/gm, '· ');
+const plain = (t) => t.split('**').join('').split(String.fromCharCode(96)).join('');
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => { q.value = c.dataset.q; f.requestSubmit(); });
 let busy = false;
 f.onsubmit = async (e) => {
