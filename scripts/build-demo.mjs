@@ -150,26 +150,52 @@ const page = (title, body) => `<!DOCTYPE html><html lang="zh-CN"><head><meta cha
 <footer><a href="/">AIQR</a> · <a href="/demo/">Demo</a> · <a href="/spec/">规范</a><br>
 演示内容，不属于规范的一部分。</footer></main></body></html>`
 
-await fs.writeFile(`site/demo/${SLUG}.html`, page('U-Claw · AIQR 演示', `
+const ASK_CSS = `
+.ask{margin:1.5rem 0 0}
+.chip{display:inline-block;background:#eef2f7;border:1px solid #dfe4e9;border-radius:999px;padding:.55rem .95rem;margin:.25rem .35rem .25rem 0;font-size:.92rem;cursor:pointer;color:#101418}
+.chip:active{background:#dde5ef}
+#log{margin:1.25rem 0 0}
+.msg{margin:.9rem 0;padding:.85rem 1rem;border-radius:10px;white-space:pre-wrap;line-height:1.6}
+.me{background:#0b57d0;color:#fff;margin-left:2.5rem}
+.bot{background:#f5f7f9;border:1px solid #e6ebf0}
+.meta{font-size:.82rem;color:#5b6672;margin-top:.5rem}
+.meta a{color:#5b6672}
+form{display:flex;gap:.5rem;margin-top:1.25rem;position:sticky;bottom:0;background:#fff;padding:.75rem 0}
+input[type=text]{flex:1;font:inherit;padding:.8rem .9rem;border:1px solid #cfd6dd;border-radius:8px;min-width:0}
+button{font:inherit;padding:.8rem 1.15rem;border:0;border-radius:8px;background:#0b57d0;color:#fff;cursor:pointer}
+button:disabled{background:#9db4d8}
+.acts{margin-top:.75rem;padding:.75rem .9rem;background:#fff8e6;border-left:3px solid #e0a800;border-radius:0 4px 4px 0;font-size:.9rem}
+.acts b{display:block;margin-bottom:.35rem}
+@media(max-width:600px){body{padding:1.25rem .9rem 3rem}.me{margin-left:1rem}}`
+
+const SUGGEST = ['这是什么？', '怎么开始用？', '需要装什么吗？', '会不会动我电脑里的东西？']
+
+await fs.writeFile(`site/demo/${SLUG}.html`, page('U-Claw 虾盘 · 扫码问', `
 <h1>U-Claw 虾盘</h1>
-<p class="sub">AIQR 端到端演示 — 从一张照片到一份 Agent 可消费的契约</p>
+<p class="sub">${esc(SUMMARY.split('|')[0].trim())}</p>
 
-<div class="warn"><strong>这是演示页面。</strong>它是一个真实产品的 AIQR 标签与 linkset，
-用来展示整条链路。页面上的 <code>action</code> 端点是<strong>示意性的</strong>——
-该产品目前没有对外动作 API。其余链接都指向真实资源。</div>
+<div class="ask">
+  <div>${SUGGEST.map((q) => `<span class="chip" data-q="${esc(q)}">${esc(q)}</span>`).join('')}</div>
+  <div id="log"></div>
+  <form id="f"><input type="text" id="q" placeholder="问点什么…" autocomplete="off"><button id="b">问</button></form>
+</div>
 
-<img src="/demo/${SLUG}-label.png" alt="U-Claw 的 AIQR 标签">
+<div class="warn"><strong>这是演示。</strong>答案来自这个产品 AIQR 契约里声明的资料，
+不是通用搜索。契约中的 <code>action</code> 是<strong>示意性的</strong>——该产品还没有对外动作 API。</div>
 
-<h2>这张标签为什么和普通二维码不同</h2>
-<p>二维码本身是标准的 —— 微信、支付宝、扫码枪照常识别。不同的是下面三行：
-视觉模型<strong>解不出二维码矩阵</strong>，但读得懂这三行字。所以对一个 AI Agent 来说，
-这张标签是可读的，而一张普通二维码是块黑砖。</p>
-
-<h2>契约</h2>
-<p>本页的 URL 在 <code>Accept: application/linkset+json</code> 下返回一份
-<a href="https://www.rfc-editor.org/rfc/rfc9264.html">RFC 9264</a> linkset：</p>
+<h2>刚才发生了什么</h2>
+<p>你打开的这个网址，对人返回这个页面，对机器返回一份契约。同一个 URL，两种受众：</p>
 <pre><code>curl -H "Accept: application/linkset+json" ${ANCHOR}</code></pre>
-<p>也可以直接看：<a href="/demo/${SLUG}.linkset.json">${SLUG}.linkset.json</a></p>
+<p>回答问题的服务<strong>没有写死任何关于本产品的东西</strong>。它拿到这个网址，
+取契约，从契约里的 <code><a href="/voc/knowledge">aiqr:knowledge</a></code> 和
+<code>gs1:instructions</code> 得知该读哪些资料，再据此回答。
+换一个贴了 AIQR 标签的产品，同一套代码照样能用——因为标签把方法告诉它了。</p>
+
+<h2>标签</h2>
+<img src="/demo/${SLUG}-label.png" alt="U-Claw 的 AIQR 标签">
+<p>二维码本身是标准的，微信、支付宝、扫码枪照常识别。不同的是下面三行：
+视觉模型<strong>解不出二维码矩阵</strong>，但读得懂这三行字。
+所以这张标签对 AI 是可读的，而普通二维码是块黑砖。</p>
 
 <table><tr><th>关系类型</th><th>指向</th></tr>
 <tr><td><code>gs1:pip</code></td><td>官网</td></tr>
@@ -178,12 +204,69 @@ await fs.writeFile(`site/demo/${SLUG}.html`, page('U-Claw · AIQR 演示', `
 <tr><td><code><a href="/voc/action">aiqr:action</a></code></td><td>3 个动作（示意）：激活授权 / 运行自检 / 检查更新</td></tr>
 <tr><td><code><a href="/voc/safety">aiqr:safety</a></code></td><td><a href="/demo/${SLUG}/safety.md">Agent 操作约束</a></td></tr>
 </table>
+<p>契约原文：<a href="/demo/${SLUG}.linkset.json">${SLUG}.linkset.json</a></p>
 
 <h2>标识符</h2>
-<p>标签第三行是 <code>AIQR:${id}</code>。它由本页 URL 确定性派生，带 GF(17) 校验：
-单字符误读可自动修复，两处误读必然被拒绝。
-<a href="/spec/aiqr-id-v1.1">规范</a> · 自己试：</p>
-<pre><code>node bin/aiqr.mjs id --verify "${id}"</code></pre>`))
+<p>标签第三行是 <code>AIQR:${id}</code>，由本页 URL 确定性派生并带 GF(17) 校验：
+单字符误读可自动修复，两处误读必然被拒。<a href="/spec/aiqr-id-v1.1">规范</a></p>
+
+<style>${ASK_CSS}</style>
+<script>
+const ANCHOR = ${JSON.stringify(ANCHOR)};
+const log = document.getElementById('log'), f = document.getElementById('f'),
+      q = document.getElementById('q'), b = document.getElementById('b');
+const add = (cls, txt) => { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = txt; log.appendChild(d); d.scrollIntoView({block:'end'}); return d; };
+// Models emit Markdown however firmly you ask them not to. The page renders text, so strip
+// the syntax rather than fight the prompt.
+const plain = (t) => t.replace(/\*\*/g, '').replace(/`/g, '').replace(/^#{1,6}\s*/gm, '').replace(/^\s*[-*]\s+/gm, '· ');
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { q.value = c.dataset.q; f.requestSubmit(); });
+let busy = false;
+f.onsubmit = async (e) => {
+  e.preventDefault();
+  const question = q.value.trim();
+  if (!question || busy) return;
+  busy = true; b.disabled = true; q.value = '';
+  add('me', question);
+  const out = add('bot', '…');
+  let text = '';
+  try {
+    const r = await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ anchor: ANCHOR, question }) });
+    if (!r.ok || !r.body) { const j = await r.json().catch(()=>({})); out.textContent = j.error || ('出错了 ' + r.status); throw 0; }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split('
+
+'); buf = parts.pop() || '';
+      for (const p of parts) {
+        const ev = (p.match(/^event: (.+)$/m) || [])[1];
+        const dm = (p.match(/^data: (.+)$/m) || [])[1];
+        if (!ev || !dm) continue;
+        const d = JSON.parse(dm);
+        if (ev === 'delta') { text += d.t; out.textContent = plain(text); out.scrollIntoView({block:'end'}); }
+        else if (ev === 'error') { out.textContent = plain(text) || ('出错了：' + d.message); }
+        else if (ev === 'done') {
+          if (d.sources && d.sources.length) {
+            const m = document.createElement('div'); m.className = 'meta';
+            m.innerHTML = '依据：' + d.sources.map(s => '<a href="' + s.href + '" target="_blank" rel="noopener">' + s.title + '</a>').join(' · ');
+            out.appendChild(m);
+          }
+          if (d.actions && d.actions.length) {
+            const a = document.createElement('div'); a.className = 'acts';
+            a.innerHTML = '<b>这个产品声明了以下动作（示意，不会执行）</b>' +
+              d.actions.map(x => '· ' + (x.title || x.id)).join('<br>') +
+              '<br><span style="color:#5b6672">按规范 §7.2，任何动作都必须先取得你的确认才能执行。</span>';
+            out.appendChild(a);
+          }
+        }
+      }
+    }
+  } catch (_) { if (!text) out.textContent = out.textContent === '…' ? '连不上，稍后再试' : out.textContent; }
+  busy = false; b.disabled = false; q.focus();
+};
+</script>`))
 
 await fs.writeFile('site/demo/index.html', page('AIQR 演示', `
 <h1>演示</h1>

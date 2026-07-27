@@ -1,0 +1,23 @@
+[Unit]
+Description=AIQR ask service - answers questions from an AIQR label's linkset
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# The key lives here and nowhere else. A client is something an attacker can decompile.
+EnvironmentFile=/etc/aiqr-ask.env
+ExecStart=/usr/bin/node /opt/aiqr-ask/ask-server.mjs
+Restart=always
+RestartSec=3
+User=www-data
+NoNewPrivileges=true
+PrivateTmp=true
+# The only writable path the service gets; the daily usage counter lives here.
+StateDirectory=aiqr-ask
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

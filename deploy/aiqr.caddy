@@ -9,6 +9,15 @@ aiqr.cc, www.aiqr.cc {
 	root * /var/www/aiqr
 	encode gzip zstd
 
+	# The ask service. The API key lives in its environment and never reaches the browser.
+	# flush_interval -1 disables response buffering so SSE tokens stream instead of arriving
+	# in one lump at the end.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8788 {
+			flush_interval -1
+		}
+	}
+
 	@vocjsonld {
 		path_regexp jterm ^/voc/([A-Za-z]+)$
 		header Accept *application/ld+json*
