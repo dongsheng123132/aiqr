@@ -147,7 +147,8 @@ footer{margin-top:4rem;padding-top:1.25rem;border-top:1px solid #dfe4e9;color:#5
 const page = (title, body) => `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <style>${CSS}</style></head><body><main>${body}
-<footer><a href="/">AIQR</a> · <a href="/demo/">Demo</a> · <a href="/spec/">规范</a><br>
+<footer><a href="/">AIQR</a> · <a href="/demo/">Demo</a> · <a href="/spec/">规范</a> ·
+<a href="https://github.com/dongsheng123132/aiqr">源码</a><br>
 演示内容，不属于规范的一部分。</footer></main></body></html>`
 
 const ASK_CSS = `
