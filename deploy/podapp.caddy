@@ -1,0 +1,20 @@
+
+# --- podapp.cc / podapp.net : 泊舟 PodApp ---------------------------------
+# Static site. Links are extensionless (/pods/qrfix -> pods/qrfix.html), so try_files
+# has to fill the suffix in. Both domains serve the same content for now; if one is
+# later meant to be canonical, redirect rather than duplicate.
+podapp.cc, www.podapp.cc, podapp.net, www.podapp.net {
+	root * /var/www/podapp
+	encode gzip zstd
+
+	handle {
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+	}
+	header /schema/* Content-Type "application/json; charset=utf-8"
+	header /schema/* Access-Control-Allow-Origin *
+}
