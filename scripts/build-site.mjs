@@ -119,11 +119,34 @@ footer{margin-top:4rem;padding-top:1.25rem;border-top:1px solid var(--line);colo
 nav{margin-bottom:2rem;font-size:.9rem}
 `
 
-const page = (title, body) => `<!DOCTYPE html>
+const SITE = 'https://aiqr.cc'
+const DEFAULT_DESC = 'AIQR — Agent Ready QR. An open convention for making QR-labelled things legible to AI agents.'
+/** 每个产出页登记一次，供 sitemap.xml 使用。 */
+const PAGES = []
+
+/**
+ * opts.path: 该页发布后的路径（用于 canonical / og:url / sitemap）
+ * opts.description: 该页自己的摘要。不给就退回全站默认值——但那样全站描述会重复，尽量给。
+ */
+const page = (title, body, opts = {}) => {
+  const pathname = opts.path || '/'
+  const description = opts.description || DEFAULT_DESC
+  if (!PAGES.some((p) => p.path === pathname)) PAGES.push({ path: pathname, priority: opts.priority || '0.6' })
+  return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="AIQR — Agent Ready QR. An open convention for making QR-labelled things legible to AI agents.">
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${SITE}${pathname}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AIQR · 爱码">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${SITE}${pathname}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
 <style>${CSS}</style></head>
 <body><main>${body}
 <footer>
@@ -133,6 +156,7 @@ No registration, no authority, no dependency on this domain.
 <br><a href="/">Home</a> · <a href="/voc/">Vocabulary</a> · <a href="/spec/">Spec</a> ·
 <a href="${REPO}">Source</a> · <a href="/llms.txt">llms.txt</a>
 </footer></main></body></html>`
+}
 
 /** Per-term JSON-LD. Dereferencing a term URI should describe THAT term, not the whole graph. */
 const termJsonld = (t) => ({
@@ -165,7 +189,8 @@ ${t.attrs.length
 <h2>Example</h2>
 <pre><code>${esc(JSON.stringify(exampleFor(t), null, 2))}</code></pre>
 <p>See the <a href="${SPEC}">specification</a> for normative requirements.
-Machine-readable: <a href="/voc/${t.id}.jsonld">${t.id}.jsonld</a>.</p>`)
+Machine-readable: <a href="/voc/${t.id}.jsonld">${t.id}.jsonld</a>.</p>`,
+  { path: `/voc/${t.id}`, priority: '0.7', description: `aiqr:${t.id} (${t.label} · ${t.zh}) — ${t.summary}` })
 
 function exampleFor (t) {
   const anchor = 'https://id.gs1.org/01/06901010101010'
@@ -271,7 +296,8 @@ so you can re-run them rather than take our word for it:</p>
 <pre><code>git clone ${REPO}
 npm install
 npm test          # 符号层性质 + 二维码兼容性 + linkset 校验
-npm run test:ocr  # 光学层：真实 OCR 混淆矩阵</code></pre>`)
+npm run test:ocr  # 光学层：真实 OCR 混淆矩阵</code></pre>`,
+  { path: '/', priority: '1.0' })
 
 const vocIndex = page('AIQR vocabulary', `
 <nav><a href="/">AIQR</a> / voc</nav>
@@ -291,7 +317,8 @@ Each term URI also serves JSON-LD under content negotiation.</p>
 <p>Where the <a href="https://ref.gs1.org/voc/">GS1 Web Vocabulary</a> already has a term —
 <code>gs1:instructions</code>, <code>gs1:safetyInformation</code>, <code>gs1:recallStatus</code> —
 use it. These four terms exist only for what GS1 has no word for: an agent's tools, actions and
-operating constraints.</p>`)
+operating constraints.</p>`,
+  { path: '/voc/', priority: '0.9', description: `AIQR vocabulary — the ${ALL.length} terms an agent needs beyond GS1: tools, actions and operating constraints. CC0, JSON-LD available per term.` })
 
 const llms = `# AIQR (爱码) — Agent Ready QR
 
@@ -353,7 +380,7 @@ for (const d of DOCS) {
   await fs.mkdir(path.dirname(`${OUT}/${d.out}`), { recursive: true })
   await fs.writeFile(`${OUT}/${d.out}.html`, page(d.title, `
 <nav><a href="/">AIQR</a> / ${esc(d.group)} / ${esc(path.basename(d.out))}</nav>
-${html}`))
+${html}`, { path: `/${d.out}`, priority: '0.8', description: `${d.title} — ${d.blurb}` }))
 }
 await fs.mkdir(`${OUT}/spec`, { recursive: true })
 await fs.copyFile('spec/test-vectors.json', `${OUT}/spec/test-vectors.json`)
@@ -364,7 +391,24 @@ await fs.writeFile(`${OUT}/spec/index.html`, page('AIQR specifications', `
 <table><tr><th>Document</th><th></th></tr>
 ${DOCS.map((d) => `<tr><td><a href="/${d.out}">${esc(d.title)}</a></td><td>${esc(d.blurb)}</td></tr>`).join('')}
 <tr><td><a href="/spec/test-vectors.json"><code>test-vectors.json</code></a></td><td>识别字符串的机读测试向量。符合规范的解析器必须全部通过。</td></tr>
-</table>`))
+</table>`, { path: '/spec/', priority: '0.9', description: 'AIQR specifications and the measurements behind them: the v0.2 caption/vocabulary spec, the v1.1 identification-string spec, OCR measurement records and machine-readable test vectors. CC0.' }))
+
+// --- 可发现性：robots.txt 与 sitemap.xml --------------------------------
+await fs.writeFile(`${OUT}/robots.txt`, `User-agent: *
+Allow: /
+
+Sitemap: ${SITE}/sitemap.xml
+`)
+const lastmod = new Date(Number(process.env.SOURCE_DATE_EPOCH || 0) * 1000 || Date.now()).toISOString().slice(0, 10)
+await fs.writeFile(`${OUT}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${PAGES.map((p) => `  <url>
+    <loc>${SITE}${p.path}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <priority>${p.priority}</priority>
+  </url>`).join(String.fromCharCode(10))}
+</urlset>
+`)
 
 const files = (await fs.readdir(OUT, { recursive: true })).filter((f) => /\./.test(f))
 console.log(JSON.stringify({ ok: true, out: OUT, files: files.length, terms: ALL.map((t) => `${VOC}${t.id}`), docs: DOCS.map((d) => `/${d.out}`) }, null, 2))
